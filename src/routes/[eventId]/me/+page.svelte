@@ -16,9 +16,14 @@
 		MemberDeleteForm,
 	} from '#lib/member/index.js'
 	import DownloadSubscribes from '#lib/me/DownloadSubscribes.svelte'
+	import LeaderTeams from '#lib/me/LeaderTeams.svelte'
 	import Section from '#lib/ui/Section.svelte'
 
 	let { data } = $props()
+
+	// La section des secteurs dit déjà le rôle de responsable, et mieux: la puce ne reste que pour
+	// les autres rôles.
+	const showRole = $derived(!data.member.leaderOf.length || data.member.roles.includes('admin'))
 </script>
 
 <div class="max-w-2xl mx-auto space-y-3 mb-20">
@@ -40,10 +45,24 @@
 		{/if}
 	</Section>
 
+	{#if data.member.leaderOf.length}
+		<Section
+			id="leader-teams"
+			title="Mes secteurs"
+			subtitle="Ceux dont tu es responsable"
+			icon={MapPinnedIcon}
+		>
+			<LeaderTeams teams={data.member.leaderOf} />
+		</Section>
+	{/if}
+
 	{#if data.member.event.memberFields.filter((f) => f.memberCanRead).length}
 		<Section id="profile" title="Mon profil" icon={IdCardIcon}>
-			<div class="flex flex-wrap items-center gap-2">
-				<MemberRole roles={data.member.roles} />
+			<!-- `:empty` ne suffit pas: Svelte laisse des espaces entre les composants. -->
+			<div class="flex flex-wrap items-center gap-2 not-has-[*]:hidden">
+				{#if showRole}
+					<MemberRole roles={data.member.roles} />
+				{/if}
 				<MemberProfileStatus member={data.member} />
 			</div>
 			<MemberProfileForm compact saveBar memberProfile={data.member} />
