@@ -323,7 +323,7 @@ test.describe.serial('Un secteur publié dans un évènement fermé', () => {
 		// Le premier bouton ajoute une inscription, le second porte l'état de la ligne.
 		await subscribes.getByRole('button').nth(1).click()
 		await page.getByRole('button', { name: 'Rétablir' }).click()
-		await expect(page.getByText('Status changé')).toBeVisible()
+		await expect(page.getByText('Statut changé')).toBeVisible()
 
 		const subscribe = await prisma.subscribe.findUniqueOrThrow({ where: { id } })
 		expect(subscribe.state).toBe('request')

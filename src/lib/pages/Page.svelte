@@ -81,7 +81,7 @@
 		<ButtonCopy
 			title="Copier le lien de la page"
 			value={shareUrl}
-			successMessage="Lien copier"
+			successMessage="Lien copié"
 			Icon={LinkIcon}
 		/>
 	</div>

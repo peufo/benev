@@ -95,8 +95,8 @@
 			key="axis"
 			defaultValue="x"
 			options={[
-				{ label: 'Vue horizontal', icon: AlignStartVerticalIcon, value: 'x' },
-				{ label: 'Vue vertical', icon: AlignStartHorizontalIcon, value: 'y' },
+				{ label: 'Vue horizontale', icon: AlignStartVerticalIcon, value: 'x' },
+				{ label: 'Vue verticale', icon: AlignStartHorizontalIcon, value: 'y' },
 			]}
 		/>
 		<a

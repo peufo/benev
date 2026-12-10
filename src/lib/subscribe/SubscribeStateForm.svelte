@@ -117,7 +117,7 @@
 			<form
 				{...remoteForm.enhance(
 					enhanceForm({
-						success: 'Status changé',
+						success: 'Statut changé',
 						onsuccess: () => {
 							hide()
 							onsuccess?.()

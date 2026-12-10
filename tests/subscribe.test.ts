@@ -115,7 +115,7 @@ test.describe.serial("Inscription d'une fiche invitée", () => {
 		await expect(toConfirm).toBeVisible()
 		await toConfirm.click()
 		await guestPage.getByRole('button', { name: 'Confirmer', exact: true }).click()
-		await expect(guestPage.getByText('Status changé')).toBeVisible()
+		await expect(guestPage.getByText('Statut changé')).toBeVisible()
 		await expect(toConfirm).toHaveCount(0)
 
 		// Le dernier bouton de la carte du secteur est celui de l'état: un membre n'a pas de menu

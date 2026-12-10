@@ -119,7 +119,7 @@ test.describe.serial('Publications et médiathèque', () => {
 
 		await openDrawer()
 		await expect(drawer).toHaveCount(1)
-		await expect(page.getByRole('button', { name: /Déposez une image/ })).toBeVisible()
+		await expect(page.getByRole('button', { name: /Dépose une image/ })).toBeVisible()
 
 		// Le glisser-déposer accepte le lâcher partout dans le tiroir, et doit écrire le fichier
 		// dans l'input du formulaire: c'est lui qui part dans le `FormData`. Le recadrage qui

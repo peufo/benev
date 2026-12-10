@@ -123,7 +123,7 @@
 		>
 			{#snippet action()}
 				{@render seeAllLink(eventPath('/admin/plan'), 'Voir la planification', ChartGanttIcon)}
-				{@render seeAllLink(eventPath('/admin/teams'), 'Voir le liste des secteurs')}
+				{@render seeAllLink(eventPath('/admin/teams'), 'Voir la liste des secteurs')}
 			{/snippet}
 		</Surface>
 	</div>

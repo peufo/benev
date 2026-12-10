@@ -57,7 +57,7 @@
 		/>
 
 		<Distribution
-			title="Inscriptions en attentes"
+			title="Inscriptions en attente"
 			values={data.stats.subscribes.request}
 			getLabel={(key) =>
 				key === '0' ? "Pas d'inscription" : `${key} inscription${+key > 1 ? 's' : ''}`}

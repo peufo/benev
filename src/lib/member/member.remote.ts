@@ -143,7 +143,7 @@ export const createInvite = form(modelInvite, async ({ sendEmail, leaderOf, ...d
 		if (alreadyMember)
 			invalid(
 				issue.email(
-					`Cette email est déjà associée à ${alreadyMember.firstName} ${alreadyMember.lastName}`
+					`Cette adresse est déjà associée à ${alreadyMember.firstName} ${alreadyMember.lastName}`
 				)
 			)
 	}

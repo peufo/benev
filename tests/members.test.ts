@@ -287,7 +287,7 @@ test.describe.serial('Membres et invitations', () => {
 
 		// Le contrôle préalable nomme le membre qui tient déjà l'adresse; la contrainte de la
 		// base, elle, dirait « Cette adresse est déjà utilisée dans cet évènement ».
-		await expect(dialog.getByText('Cette email est déjà associée à')).toBeVisible()
+		await expect(dialog.getByText('Cette adresse est déjà associée à')).toBeVisible()
 	})
 
 	/**

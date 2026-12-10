@@ -31,9 +31,9 @@
 	{#if variant === 'hero'}
 		<UploadIcon size={40} class="opacity-70" />
 		<p class="text-lg font-semibold">Aucune image dans la médiathèque</p>
-		<p class="text-sm">Déposez une image ici, ou cliquez pour parcourir</p>
+		<p class="text-sm">Dépose une image ici, ou clique pour parcourir</p>
 	{:else}
 		<UploadIcon size={20} />
-		<span class="text-sm font-medium">Déposez une image ici, ou cliquez pour parcourir</span>
+		<span class="text-sm font-medium">Dépose une image ici, ou clique pour parcourir</span>
 	{/if}
 </button>

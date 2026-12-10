@@ -14,7 +14,7 @@
 	let { user, onsuccess }: Props = $props()
 
 	let verificationEmailSent = $state(false)
-	const verificationEmailMessage = 'Un email de verification à été envoyé'
+	const verificationEmailMessage = 'Un email de vérification a été envoyé'
 
 	// Chaque champ manquant reçoit son erreur de `updateAccount`, par `invalid()`: cette liste ne
 	// fait que les annoncer avant l'envoi.

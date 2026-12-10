@@ -131,7 +131,7 @@ export function getMembersTableFields(
 			label: 'Membre approuvé',
 			type: 'boolean',
 			cell: (m) => m.isValidedByEvent,
-			hint: "Un responsable à confirmé l'inscription du membre",
+			hint: "Un·e responsable a confirmé l'inscription du membre",
 		},
 		{
 			key: 'hasAccount',

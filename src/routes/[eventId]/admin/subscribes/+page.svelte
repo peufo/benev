@@ -98,7 +98,7 @@
 				label: 'Membre approuvé',
 				type: 'boolean',
 				cell: (sub) => sub.member.isValidedByEvent,
-				hint: "Un responsable à confirmé l'inscription du membre",
+				hint: "Un·e responsable a confirmé l'inscription du membre",
 			},
 			{
 				key: 'hasAccount',
@@ -198,7 +198,7 @@
 				key="subscribes"
 				{fields}
 				items={data.subscribes}
-				placholder="Aucune inscription trouvé"
+				placholder="Aucune inscription trouvée"
 				class="border-hard"
 			>
 				{#snippet actions(subscribe)}
