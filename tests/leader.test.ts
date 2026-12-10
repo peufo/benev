@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { useEvent } from './event'
-import { prisma, seedInvitedMember, seedMember, seedTeam, seedUser, signIn } from './seed'
+import {
+	prisma,
+	seedInvitedMember,
+	seedMember,
+	seedPeriod,
+	seedTeam,
+	seedUser,
+	signIn,
+} from './seed'
 import { gotoHydrated } from './hydrated'
 import { sharedPage } from './sharedPage'
 
@@ -151,5 +159,53 @@ test.describe.serial("Les coordonnées vues d'un responsable", () => {
 
 		const member = await prisma.member.findUniqueOrThrow({ where: { id: linkedId } })
 		expect(member).toMatchObject({ phone: '+41790000000', email: linkedEmail })
+	})
+})
+
+/** Les chiffres du tableau de bord et la liste qu'il ouvre parlent des mêmes secteurs. */
+test.describe.serial("Le tableau de bord d'un responsable", () => {
+	const event = useEvent('Compterie')
+	const ownerPage = sharedPage()
+	const leadPage = sharedPage()
+
+	test('Préparation: deux secteurs, une demande dans chacun', async () => {
+		await signIn(ownerPage, await seedUser('Boss'))
+		await event.create(ownerPage)
+
+		const alpha = await seedTeam(event.eventId, 'Alpha', 'published')
+		const beta = await seedTeam(event.eventId, 'Beta', 'published')
+		const lead = await seedUser('Lead')
+		await seedMember(event.eventId, lead, { leaderOf: [alpha.id] })
+		await signIn(leadPage, lead)
+
+		for (const [team, firstName] of [
+			[alpha, 'Gordon'],
+			[beta, 'Alyx'],
+		] as const) {
+			const period = await seedPeriod(team.id)
+			const member = await seedInvitedMember(event.eventId, { firstName, lastName: 'Tester' })
+			await prisma.subscribe.create({
+				data: { periodId: period.id, memberId: member.id, state: 'request', createdBy: 'user' },
+			})
+		}
+	})
+
+	test('Il ne compte que ses secteurs', async () => {
+		await gotoHydrated(leadPage, `/${event.eventId}/admin/dashboard`)
+		await expect(leadPage.locator('#teams')).toContainText('1 secteur à ta charge · 1 créneau')
+	})
+
+	test("Le lien des demandes s'en tient à ses secteurs", async () => {
+		const link = leadPage.locator('#validations a[href*="/admin/subscribes"]')
+		// Le lien s'ouvre dans un nouvel onglet: sa cible se visite ici.
+		await gotoHydrated(leadPage, (await link.getAttribute('href'))!)
+		const rows = leadPage.locator('tbody tr')
+		await expect(rows.filter({ hasText: 'Gordon' })).toHaveCount(1)
+		await expect(rows.filter({ hasText: 'Alyx' })).toHaveCount(0)
+	})
+
+	test("La propriétaire compte tous les secteurs de l'évènement", async () => {
+		await gotoHydrated(ownerPage, `/${event.eventId}/admin/dashboard`)
+		await expect(ownerPage.locator('#teams')).toContainText('2 secteurs · 2 créneaux')
 	})
 })

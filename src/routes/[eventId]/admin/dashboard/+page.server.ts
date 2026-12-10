@@ -121,6 +121,8 @@ export const load = async ({ url, parent, locals, params: { eventId } }) => {
 			member: addMemberComputedValues({ ...subscribe.member, event }),
 		})),
 		nbWaiting,
+		// Pas `teams`: le layout de /admin expose déjà sous ce nom tous les secteurs de l'évènement.
+		teamIds: teams.map(({ id }) => id),
 		// TODO: Y a surement un moyen moins couteux de calculé ces chiffres
 		nbSubscribes: teams.reduce((acc, team) => acc + team.subscribes.length, 0),
 		maxSubscribes: teams.reduce((acc, team) => acc + team.maxSubscribe, 0),

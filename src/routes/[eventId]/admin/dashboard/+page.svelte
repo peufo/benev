@@ -18,7 +18,7 @@
 
 	// Un responsable ne voit que ses secteurs: les chiffres de la page le disent, sinon ils
 	// paraissent parler de tout l'évènement.
-	let scope = $derived(data.isAdmin ? '' : ' dans vos secteurs')
+	let scope = $derived(data.isAdmin ? '' : ' dans tes secteurs')
 
 	// Seul « sans inscription » porte son compte: le nombre d'adhérents est déjà dans le
 	// sous-titre, et c'est celui-là qu'il faudrait sinon cliquer pour connaître.
@@ -56,7 +56,7 @@
 			eventPath('/admin/subscribes'),
 			`states=${JSON.stringify(['request'])}` +
 				(data.waiting ? `&createdBy=${waitingOf(data.waiting).createdBy}` : '') +
-				(data.isAdmin ? '' : `&teams=${JSON.stringify(data.teams.map(({ id }) => id))}`)
+				(data.isAdmin ? '' : `&teams=${JSON.stringify(data.teamIds)}`)
 		)
 	)
 </script>
@@ -117,9 +117,9 @@
 		<Surface
 			id="teams"
 			title="Secteurs"
-			subtitle="{data.teams.length} secteur{plurial(data.teams.length)}{data.isAdmin
+			subtitle="{data.teamIds.length} secteur{plurial(data.teamIds.length)}{data.isAdmin
 				? ''
-				: ' à votre charge'} · {data.nbPeriods} créneau{data.nbPeriods > 1 ? 'x' : ''}"
+				: ' à ta charge'} · {data.nbPeriods} créneau{data.nbPeriods > 1 ? 'x' : ''}"
 		>
 			{#snippet action()}
 				{@render seeAllLink(eventPath('/admin/plan'), 'Voir la planification', ChartGanttIcon)}
