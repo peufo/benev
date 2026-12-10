@@ -209,3 +209,138 @@ test.describe.serial("Le tableau de bord d'un responsable", () => {
 		await expect(ownerPage.locator('#teams')).toContainText('2 secteurs · 2 créneaux')
 	})
 })
+
+/**
+ * Un·e responsable lit tout l'évènement mais ne gère que ses secteurs: hors d'eux, aucun geste que
+ * le serveur refuserait n'est proposé. Chaque étape compare au secteur qui lui revient, sans quoi
+ * un geste disparu pour tout le monde passerait pour une réussite.
+ */
+test.describe.serial("Hors de ses secteurs, l'interface est en lecture seule", () => {
+	const event = useEvent('Lecterie')
+	const ownerPage = sharedPage()
+	const leadPage = sharedPage()
+	const own = { teamId: '', periodId: '', memberId: '' }
+	const other = { teamId: '', periodId: '', memberId: '' }
+
+	const adminUrl = (path: string) => `/${event.eventId}/admin/${path}`
+	const menu = 'svg.lucide-ellipsis'
+
+	test('Préparation: un secteur à soi, un secteur voisin', async () => {
+		await signIn(ownerPage, await seedUser('Boss'))
+		await event.create(ownerPage)
+
+		for (const [target, teamName, firstName] of [
+			[own, 'Alpha', 'Gordon'],
+			[other, 'Beta', 'Alyx'],
+		] as const) {
+			const team = await seedTeam(event.eventId, teamName, 'published')
+			const period = await seedPeriod(team.id, { inDays: 1 })
+			const member = await seedInvitedMember(event.eventId, { firstName, lastName: 'Tester' })
+			await prisma.subscribe.create({
+				data: { periodId: period.id, memberId: member.id, state: 'request', createdBy: 'user' },
+			})
+			Object.assign(target, { teamId: team.id, periodId: period.id, memberId: member.id })
+		}
+		const lead = await seedUser('Lead')
+		await seedMember(event.eventId, lead, { leaderOf: [own.teamId] })
+		await signIn(leadPage, lead)
+	})
+
+	test('Le créneau voisin se lit, le sien se modifie', async () => {
+		const drawer = leadPage.getByRole('dialog')
+
+		await gotoHydrated(leadPage, adminUrl(`teams/${other.teamId}?form_period=${other.periodId}`))
+		await expect(drawer).toContainText('Beta')
+		await expect(drawer).toContainText('lecture seule')
+		await expect(drawer).toContainText('Alyx Tester')
+		await expect(drawer.getByRole('button', { name: 'Valider' })).toHaveCount(0)
+		await expect(drawer.getByRole('button', { name: 'Inscrire un membre' })).toHaveCount(0)
+		await expect(drawer.locator(menu)).toHaveCount(0)
+
+		await gotoHydrated(leadPage, adminUrl(`teams/${own.teamId}?form_period=${own.periodId}`))
+		await expect(drawer.getByRole('button', { name: 'Valider' })).toBeVisible()
+		await expect(drawer.getByRole('button', { name: 'Inscrire un membre' })).toBeVisible()
+		await expect(drawer.locator(menu)).toHaveCount(1)
+	})
+
+	test('Le choix du secteur ne propose que les siens', async () => {
+		await leadPage.getByRole('dialog').getByRole('button', { name: 'Secteur' }).click()
+		await expect(leadPage.getByRole('option', { name: 'Alpha' })).toBeVisible()
+		await expect(leadPage.getByRole('option', { name: 'Beta' })).toHaveCount(0)
+	})
+
+	test("Les inscriptions voisines s'affichent sans menu ni réponse à donner", async () => {
+		await gotoHydrated(leadPage, adminUrl('subscribes'))
+		const rows = leadPage.locator('tbody tr')
+		const neighbour = rows.filter({ hasText: 'Alyx' })
+		await expect(neighbour).toHaveCount(1)
+		await expect(neighbour.locator(menu)).toHaveCount(0)
+		await expect(neighbour.locator('.animate-ping')).toHaveCount(0)
+
+		const mine = rows.filter({ hasText: 'Gordon' })
+		await expect(mine.locator(menu)).toHaveCount(1)
+		await expect(mine.locator('.animate-ping')).toHaveCount(1)
+	})
+
+	test("La fiche d'un membre suit la même règle", async () => {
+		await gotoHydrated(leadPage, adminUrl(`members/${other.memberId}`))
+		await expect(leadPage.locator('#subscibes').locator(menu)).toHaveCount(0)
+
+		await gotoHydrated(leadPage, adminUrl(`members/${own.memberId}`))
+		await expect(leadPage.locator('#subscibes').locator(menu)).toHaveCount(1)
+	})
+
+	for (const [axis, stack] of [
+		['x', '.stack-row'],
+		['y', '.stack-col'],
+	]) {
+		test(`Le planning (axe ${axis}) ne se dessine que dans ses secteurs`, async () => {
+			await gotoHydrated(leadPage, adminUrl(`plan?axis=${axis}&cursor=${new Date().toJSON()}`))
+			const card = ({ periodId }: typeof own) => leadPage.locator(`[id="${periodId}"]`)
+			await expect(card(other)).toBeAttached()
+			await expect(card(other).locator('.drag-button')).toHaveCount(0)
+			await expect(card(own).locator('.drag-button')).toHaveCount(3)
+
+			const ghost = leadPage.locator('#ghost_create_period')
+			const stackOf = (target: typeof own) => leadPage.locator(stack).filter({ has: card(target) })
+			// Tiré de l'évènement plutôt que du curseur: la pile est plus large que l'écran, et son
+			// centre peut tomber sur une carte.
+			await stackOf(own).dispatchEvent('mousemove')
+			await expect(ghost).toBeAttached()
+			await stackOf(other).dispatchEvent('mousemove')
+			await expect(ghost).toHaveCount(1)
+			await stackOf(own).locator('..').dispatchEvent('mouseleave')
+			await expect(ghost).toHaveCount(0)
+
+			await expect(leadPage.locator('a[href*="form_team"]')).toHaveCount(0)
+		})
+	}
+
+	test('Le menu ne montre que les pages ouvertes au rôle', async () => {
+		for (const [page, count] of [
+			[leadPage, 0],
+			[ownerPage, 1],
+		] as const) {
+			await gotoHydrated(page, adminUrl('dashboard'))
+			await expect(page.getByRole('link', { name: 'Planification', exact: true })).toHaveCount(1)
+			await expect(page.getByRole('link', { name: 'Configuration', exact: true })).toHaveCount(
+				count
+			)
+			await expect(page.getByRole('link', { name: 'Publications', exact: true })).toHaveCount(count)
+			await expect(page.getByText('Salut 👋')).toHaveCount(count)
+		}
+	})
+
+	test('La propriétaire garde tous les gestes, partout', async () => {
+		await gotoHydrated(ownerPage, adminUrl(`teams/${other.teamId}?form_period=${other.periodId}`))
+		const drawer = ownerPage.getByRole('dialog')
+		await expect(drawer.getByRole('button', { name: 'Valider' })).toBeVisible()
+		await expect(drawer.locator(menu)).toHaveCount(1)
+
+		await gotoHydrated(ownerPage, adminUrl(`plan?cursor=${new Date().toJSON()}`))
+		await expect(ownerPage.locator(`[id="${other.periodId}"]`).locator('.drag-button')).toHaveCount(
+			3
+		)
+		await expect(ownerPage.locator('a[href*="form_team"]')).toHaveCount(1)
+	})
+})

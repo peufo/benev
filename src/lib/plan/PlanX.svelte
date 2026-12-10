@@ -8,6 +8,7 @@
 	import TeamStateIcon from '#lib/team/TeamStateIcon.svelte'
 	import { daytz, type Dayjs } from '#lib/dayjs.js'
 	import { eventPath } from '#lib/eventPath.js'
+	import { isEventAdmin } from '#lib/pageAccess.js'
 	import type { PeriodWithMembers, Plan } from './types'
 	import { persistHourSize, withHourSize } from './zoom'
 	import { scrollOnZoom } from './scrollOnZoom'
@@ -159,15 +160,17 @@
 			style:width="{TEAM_HEADER_WIDTH}px"
 			class="p-1 sticky shrink-0 left-0 z-10 font-medium text-sm border-r border-hard bg-base-100 flex items-center justify-around"
 		>
-			<a
-				class="btn btn-sm btn-square btn-secondary"
-				href={urlParam.with({ form_team: '{}' })}
-				data-sveltekit-replacestate
-				data-sveltekit-reset="false"
-				use:tip={{ content: 'Ajouter un secteur' }}
-			>
-				<PlusIcon />
-			</a>
+			{#if isEventAdmin()}
+				<a
+					class="btn btn-sm btn-square btn-secondary"
+					href={urlParam.with({ form_team: '{}' })}
+					data-sveltekit-replacestate
+					data-sveltekit-reset="false"
+					use:tip={{ content: 'Ajouter un secteur' }}
+				>
+					<PlusIcon />
+				</a>
+			{/if}
 		</div>
 
 		<div class="w-full h-14 relative">

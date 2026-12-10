@@ -17,8 +17,8 @@ bénévoles tant qu'il n'est pas validé.
 
 Les messages qui vont vers tes bénévoles, tu peux les réécrire à ta façon. Ils t'attendent dans
 **Publications**, section « Modèles d'email », et chacun arrive avec un texte par défaut qui
-fonctionne déjà. Seuls les administrateur·ices y accèdent : un·e responsable voit l'onglet, mais pas
-son contenu.
+fonctionne déjà. Seuls les administrateur·ices y accèdent : l'onglet n'apparaît pas pour un·e
+responsable.
 
 ### Les six modèles
 

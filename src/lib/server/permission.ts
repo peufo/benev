@@ -11,6 +11,7 @@ import {
 import type { Session } from 'lucia'
 import { Prisma } from '@prisma/client'
 import { ROLE_LABELS } from '#lib/member/roles.js'
+import { isLeaderOfTeam } from '#lib/team/teamAccess.js'
 
 export const permission = {
 	root: rootPermission,
@@ -99,10 +100,7 @@ async function leaderOfTeam(
 ): Promise<MemberWithComputedValuesAndAccount> {
 	const team = await prisma.team.findUniqueOrThrow({ where: { id: teamId } })
 	const member = await createMemberPermission('leader')(team.eventId, locals)
-	if (!member.roles.includes('admin')) {
-		const isLeaderOfTeam = member.leaderOf.find((t) => t.id === teamId)
-		if (!isLeaderOfTeam) error(403)
-	}
+	if (!isLeaderOfTeam(member, teamId)) error(403, "Tu n'es pas responsable de ce secteur")
 	return member
 }
 

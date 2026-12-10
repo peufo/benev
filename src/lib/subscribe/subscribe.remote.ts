@@ -68,7 +68,7 @@ export const createSubscribe = form(modelSubscribe, async (data) => {
 		.then(() => true)
 		.catch(() => false)
 	const isSelfSubscribe = data.memberId === memberAuthor.id
-	if (!isLeaderOfTeam && !isSelfSubscribe) error(403)
+	if (!isLeaderOfTeam && !isSelfSubscribe) error(403, "Tu n'es pas responsable de ce secteur")
 
 	if (!isLeaderOfTeam) {
 		const author = addMemberComputedValues(memberAuthor)

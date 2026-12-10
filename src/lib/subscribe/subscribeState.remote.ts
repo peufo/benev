@@ -16,6 +16,7 @@ import {
 } from '#lib/server/index.js'
 import { subscribeNotification } from '#lib/email/subscribeNotification.js'
 import { periodIsComplet } from '#lib/period/index.js'
+import { isLeaderOfTeam } from '#lib/team/teamAccess.js'
 import { canAccessEvent, isMemberMailHeld, isSubscribeAnnounced } from '#lib/event/eventAccess.js'
 
 type Edtions = Record<SubscribeState, SubscribeState[]>
@@ -91,8 +92,7 @@ export const setSubscribeState = form(
 			isForcedValidation || (_subscribe.createdBy === 'leader') === isCreatorEdition
 		if (isLeaderAction) {
 			author = await permission.leader(eventId, locals)
-			const isInLeaderTeams = author.leaderOf.find(({ id }) => id === _subscribe.period.teamId)
-			if (!author.roles.includes('admin') && !isInLeaderTeams)
+			if (!isLeaderOfTeam(author, _subscribe.period.teamId))
 				error(403, "Tu n'es pas responsable de ce secteur")
 		}
 

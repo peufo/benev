@@ -5,6 +5,7 @@
 	import type { Team } from '@prisma/client'
 	import { afterNavigate } from '$app/navigation'
 	import { eventPath } from '#lib/eventPath.js'
+	import { isEventAdmin } from '#lib/pageAccess.js'
 	import TeamCol from './TeamCol.svelte'
 	import TeamStateIcon from '#lib/team/TeamStateIcon.svelte'
 	import type { PeriodWithMembers, Plan } from './types'
@@ -123,14 +124,16 @@
 
 	<!-- CREATE TEAM -->
 	<div class="grid place-content-center px-4 sticky top-0" style:height="{TEAM_HEADER_HEIGHT}px">
-		<a
-			class="btn btn-square btn-sm btn-secondary"
-			href={urlParam.with({ form_team: '{}' })}
-			data-sveltekit-replacestate
-			data-sveltekit-reset="false"
-			use:tip={{ content: 'Ajouter un secteur' }}
-		>
-			<PlusIcon />
-		</a>
+		{#if isEventAdmin()}
+			<a
+				class="btn btn-square btn-sm btn-secondary"
+				href={urlParam.with({ form_team: '{}' })}
+				data-sveltekit-replacestate
+				data-sveltekit-reset="false"
+				use:tip={{ content: 'Ajouter un secteur' }}
+			>
+				<PlusIcon />
+			</a>
+		{/if}
 	</div>
 </div>

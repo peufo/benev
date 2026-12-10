@@ -145,11 +145,15 @@ function getTeamCopyName(initalName: string, teams: string[]): string {
 	return `${name} ${suffix}`
 }
 
+/** Les secteurs que ce membre gère: les autres seraient proposés ici pour être refusés ensuite. */
+const managedBy = (member: { id: string; roles: string[] }): Prisma.TeamWhereInput =>
+	member.roles.includes('admin') ? {} : { leaders: { some: { id: member.id } } }
+
 export const searchTeams = query(zSearchInEvent, async ({ search, eventId }) => {
 	const { locals } = getRequestEvent()
-	await permission.leader(eventId, locals)
+	const member = await permission.leader(eventId, locals)
 	return prisma.team.findMany({
-		where: { eventId, name: { contains: search } },
+		where: { eventId, name: { contains: search }, ...managedBy(member) },
 		take: 10,
 	})
 })
@@ -165,7 +169,7 @@ export const searchAvailableTeams = query(zSearchInEvent, async ({ search, event
 
 	return prisma.team
 		.findMany({
-			where: { eventId, name: { contains: search } },
+			where: { eventId, name: { contains: search }, ...managedBy(member) },
 			include: {
 				leaders: true,
 				periods: {

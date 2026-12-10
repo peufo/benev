@@ -11,6 +11,7 @@
 	import { tip } from 'fuma'
 	import TeamLeaders from '#lib/team/TeamLeaders.svelte'
 	import { TagsList } from '#lib/tag/index.js'
+	import { canManageTeam } from '#lib/pageAccess.js'
 
 	interface Props {
 		teams: (Team & {
@@ -29,6 +30,7 @@
 {#if teams.length}
 	<div class="flex flex-col gap-4">
 		{#each teams as team (team.id)}
+			{@const canManage = isLeader && canManageTeam(team.id)}
 			<CardLink
 				title={team.name}
 				href={withSearch(
@@ -76,9 +78,9 @@
 							class="btn-sm relative z-10"
 						/>
 
-						<SubscribeStateForm subscribe={period.subscribes[0]} canBeLarge {isLeader} />
+						<SubscribeStateForm subscribe={period.subscribes[0]} canBeLarge isLeader={canManage} />
 
-						{#if isLeader}
+						{#if canManage}
 							<SubscribeMenu {subscribe} />
 						{/if}
 					</div>

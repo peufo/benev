@@ -8,10 +8,12 @@
 
 	interface Props {
 		subscribes: (Subscribe & { member: Member })[]
+		/** Faux hors de ses secteurs: la liste se lit, sans statut à changer ni menu. */
+		canManage?: boolean
 		onsuccess?: () => void
 	}
 
-	let { subscribes, onsuccess }: Props = $props()
+	let { subscribes, canManage = true, onsuccess }: Props = $props()
 </script>
 
 <div class="flex flex-col gap-1">
@@ -45,9 +47,11 @@
 
 			<SubscribeCreatedBy createdBy={subscribe.createdBy} size={20} class="mr-auto w-8" />
 
-			<SubscribeStateForm {subscribe} isLeader {onsuccess} />
+			<SubscribeStateForm {subscribe} isLeader={canManage} {onsuccess} />
 
-			<SubscribeMenu {subscribe} />
+			{#if canManage}
+				<SubscribeMenu {subscribe} />
+			{/if}
 		</div>
 	{:else}
 		<div class="w-full text-center opacity-60 text-sm px-2 py-4">

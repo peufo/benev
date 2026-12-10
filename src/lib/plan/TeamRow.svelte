@@ -5,6 +5,8 @@
 	import { getStacks } from './getStacks'
 	import { createPeriod } from './createPeriod.svelte'
 	import PeriodCard from './PeriodCard.svelte'
+	import { canManageTeam } from '#lib/pageAccess.js'
+
 	interface Props {
 		team: Team & { periods: PeriodWithMembers[] }
 		plan: Plan
@@ -14,6 +16,21 @@
 	let { team, plan, onupdate }: Props = $props()
 
 	let stacks = $derived(getStacks(team.periods))
+	const canManage = $derived(canManageTeam(team.id))
+	const drags = $derived(
+		canManage
+			? [
+					{ class: 'top-full', moveStart: true, icon: ArrowLeftToLineIcon },
+					{
+						class: 'left-1/2 top-full',
+						moveStart: true,
+						moveEnd: true,
+						icon: MoveHorizontalIcon,
+					},
+					{ class: 'left-full top-full', moveEnd: true, icon: ArrowRightToLineIcon },
+				]
+			: []
+	)
 </script>
 
 <div
@@ -21,6 +38,7 @@
 	use:createPeriod={{
 		plan,
 		team,
+		canManage,
 		isEnable: (target) => target.classList.contains('stack-row'),
 	}}
 >
@@ -31,16 +49,7 @@
 					{period}
 					teamState={team.state}
 					{plan}
-					drags={[
-						{ class: 'top-full', moveStart: true, icon: ArrowLeftToLineIcon },
-						{
-							class: 'left-1/2 top-full',
-							moveStart: true,
-							moveEnd: true,
-							icon: MoveHorizontalIcon,
-						},
-						{ class: 'left-full top-full', moveEnd: true, icon: ArrowRightToLineIcon },
-					]}
+					{drags}
 					onupdate={(newPeriod) => {
 						onupdate?.({
 							...team,

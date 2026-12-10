@@ -14,6 +14,8 @@ import type { Plan } from './types'
 type Params = {
 	plan: Plan
 	team: Team & { periods: Period[] }
+	/** Faux hors de ses secteurs: ni trait d'accroche ni tracé, le serveur refuserait le créneau. */
+	canManage: boolean
 	isEnable?: (target: HTMLDivElement) => boolean
 }
 
@@ -39,7 +41,7 @@ const MARK_SIZE = '2px'
 
 export const createPeriod: Action<HTMLDivElement, Params> = (
 	node,
-	{ plan, team, isEnable = () => true }
+	{ plan, team, canManage, isEnable = () => true }
 ) => {
 	const ghost = document.createElement('div')
 	const title = document.createElement('h3')
@@ -121,6 +123,7 @@ export const createPeriod: Action<HTMLDivElement, Params> = (
 	}
 
 	function handleHoverMove(event: MouseEvent) {
+		if (!canManage) return handleHoverLeave()
 		const target = event.target as HTMLDivElement
 		// Le trait n'annonce le geste que là où il crée: pas sur une période ni sur ses poignées.
 		if (target !== node && !isEnable(target)) return handleHoverLeave()
@@ -139,6 +142,7 @@ export const createPeriod: Action<HTMLDivElement, Params> = (
 	}
 
 	function handleMouseDown(event: MouseEvent) {
+		if (!canManage) return
 		const target = event.target as HTMLDivElement
 		if (target !== node && !isEnable(target)) return
 		event.preventDefault()
@@ -222,6 +226,7 @@ export const createPeriod: Action<HTMLDivElement, Params> = (
 		update: (newParams) => {
 			plan = newParams.plan
 			team = newParams.team
+			canManage = newParams.canManage
 			if (newParams.isEnable && newParams.isEnable !== isEnable) isEnable = newParams.isEnable
 			// Le zoom réassigne le plan: sans ça le trait pointerait une autre heure que le curseur
 			// jusqu'au prochain mouvement de souris.

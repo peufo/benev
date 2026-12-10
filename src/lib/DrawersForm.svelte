@@ -9,6 +9,7 @@
 	import { TagForm } from './tag'
 	import type { FormDataPeriod } from './server'
 	import { eventPath } from '#lib/eventPath.js'
+	import { isEventAdmin } from '#lib/pageAccess.js'
 	import { inviteCall, tagCall, teamCall } from '#lib/drawerCall.svelte.js'
 
 	interface Props {
@@ -35,26 +36,28 @@
 </Drawer>
 
 <!-- Création seulement: un secteur existant s'édite dans son volet, sur `/admin/teams/[teamId]`. -->
-<Drawer key="form_team" title="Nouveau secteur" maxWidth="26em" class="surface-drawer">
-	{#snippet children({ close })}
-		<TeamForm
-			team={{}}
-			{event}
-			openedFrom={teamCall.current?.from}
-			oncreated={async (team) => {
-				// Lu avant la fermeture, qui retire de l'URL la clé dont dépend `current`.
-				const caller = teamCall.current
-				await close()
-				// Quitter la page emporterait le formulaire qui attend ce secteur.
-				if (caller?.oncreated) return caller.oncreated(team)
-				// Créer un secteur depuis le planning ne doit pas quitter le planning: seule la
-				// page d'administration des secteurs suit la création jusqu'à son volet.
-				if (page.route.id?.startsWith('/[eventId]/admin/teams'))
-					await goto(eventPath('/admin/teams/[teamId]', { teamId: team.id }))
-			}}
-		/>
-	{/snippet}
-</Drawer>
+{#if isEventAdmin()}
+	<Drawer key="form_team" title="Nouveau secteur" maxWidth="26em" class="surface-drawer">
+		{#snippet children({ close })}
+			<TeamForm
+				team={{}}
+				{event}
+				openedFrom={teamCall.current?.from}
+				oncreated={async (team) => {
+					// Lu avant la fermeture, qui retire de l'URL la clé dont dépend `current`.
+					const caller = teamCall.current
+					await close()
+					// Quitter la page emporterait le formulaire qui attend ce secteur.
+					if (caller?.oncreated) return caller.oncreated(team)
+					// Créer un secteur depuis le planning ne doit pas quitter le planning: seule la
+					// page d'administration des secteurs suit la création jusqu'à son volet.
+					if (page.route.id?.startsWith('/[eventId]/admin/teams'))
+						await goto(eventPath('/admin/teams/[teamId]', { teamId: team.id }))
+				}}
+			/>
+		{/snippet}
+	</Drawer>
+{/if}
 
 <PeriodDrawer {period} />
 

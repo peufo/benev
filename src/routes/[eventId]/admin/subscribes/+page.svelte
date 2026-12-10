@@ -28,6 +28,7 @@
 	import { SUBSCRIBE_STATE } from '#lib/constant/index.js'
 	import { TagsList } from '#lib/tag/index.js'
 	import dayjs from '#lib/dayjs.js'
+	import { canManageTeam } from '#lib/pageAccess.js'
 
 	let { data } = $props()
 
@@ -164,7 +165,7 @@
 {/snippet}
 
 {#snippet stateCell(subscribe: Subscribe)}
-	<SubscribeStateForm {subscribe} isLeader />
+	<SubscribeStateForm {subscribe} isLeader={canManageTeam(subscribe.period.teamId)} />
 {/snippet}
 
 <div class="flex gap-3 items-start">
@@ -201,7 +202,9 @@
 				class="border-hard"
 			>
 				{#snippet actions(subscribe)}
-					<SubscribeMenu {subscribe} />
+					{#if canManageTeam(subscribe.period.teamId)}
+						<SubscribeMenu {subscribe} />
+					{/if}
 				{/snippet}
 			</Table>
 

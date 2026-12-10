@@ -15,6 +15,7 @@ import { page } from '$app/state'
 import { resolve } from '$app/paths'
 import type { ResolvedPathname } from '$app/types'
 import { eventPath, withSearch, type EventRouteWithoutParams } from '#lib/eventPath.js'
+import { isEventAdmin } from '#lib/pageAccess.js'
 
 type AdminTab = {
 	href: ResolvedPathname
@@ -29,6 +30,19 @@ export function adminTabs(): AdminTab[] {
 		href: withSearch(eventPath(p), query),
 		isActive: !!page.route.id?.startsWith(`/[eventId]${p}`),
 	})
+
+	const adminOnly: AdminTab[] = [
+		{
+			...getPath('/admin/settings'),
+			label: 'Configuration',
+			icon: SettingsIcon,
+		},
+		{
+			...getPath('/admin/pages'),
+			label: 'Publications',
+			icon: FileTextIcon,
+		},
+	]
 
 	return [
 		{
@@ -56,16 +70,7 @@ export function adminTabs(): AdminTab[] {
 			label: 'Planification',
 			icon: ChartGanttIcon,
 		},
-		{
-			...getPath('/admin/settings'),
-			label: 'Configuration',
-			icon: SettingsIcon,
-		},
-		{
-			...getPath('/admin/pages'),
-			label: 'Publications',
-			icon: FileTextIcon,
-		},
+		...(isEventAdmin() ? adminOnly : []),
 		{
 			href: resolve('docs'),
 			isActive: false,
