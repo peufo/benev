@@ -70,6 +70,10 @@ compte, accepte ta charte si tu en as une et répond à tes questions de profil.
 Tu t'es trompé·e d'adresse ? Corrige-la sur sa fiche, puis clique sur « Renvoyer l'invitation » : le
 lien précédent est simplement invalidé.
 
+Une fois la fiche reliée à un compte, son adresse est celle du compte : seule la personne concernée
+peut la changer. Les responsables corrigent les fiches sans compte et sans rôle, le reste revient aux
+administrateur·ices.
+
 ## Importer des membres {#import}
 
 Ta liste existe déjà dans un tableur, ou dans l'édition de l'an dernier ? Plutôt que d'inviter les

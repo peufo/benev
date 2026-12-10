@@ -4,6 +4,7 @@ import z from 'zod'
 import { modelUserContactUpdate } from '#lib/models/index.js'
 import {
 	createLog,
+	getMemberProfile,
 	notifyTierQuotaIfNeeded,
 	permission,
 	prisma,
@@ -13,6 +14,7 @@ import {
 // Jamais depuis le baril: la fabrique s'appelle à l'évaluation du module, or le cycle l'y
 // laisserait à `undefined` selon le point d'entrée.
 import { createRateLimit } from '#lib/server/rateLimit.js'
+import { canEditContact, canEditContactEmail } from './contactAccess'
 import { diffChanges, hasChanges, projectMemberContact } from '#lib/log/index.js'
 
 /**
@@ -74,8 +76,18 @@ export const updateMemberContact = form(modelUserContactUpdate, async (data) => 
 	const { locals, params } = getRequestEvent()
 	const eventId = params.eventId!
 	const actor = await permission.leader(eventId, locals)
-	const before = await findEventMember(eventId)
-	const member = await prisma.member.update({ where: { id: before.id }, data })
+	const { id } = await findEventMember(eventId)
+	const before = await getMemberProfile({ id })
+	if (!canEditContact(actor, before))
+		error(
+			403,
+			before.userId
+				? 'Ce membre a un compte: ses coordonnées se modifient depuis son compte'
+				: "Seul·e un·e administrateur·ice peut modifier les coordonnées d'un membre qui a un rôle"
+		)
+	if (!canEditContactEmail(before) && data.email !== undefined && data.email !== before.email)
+		error(403, "L'adresse de ce membre est celle de son compte: elle se change depuis celui-ci")
+	const member = await prisma.member.update({ where: { id }, data })
 	const contact = diffChanges(projectMemberContact(before), projectMemberContact(member))
 	if (hasChanges(contact)) await createLog('member_update', { member, actor, contact })
 	return member

@@ -13,6 +13,7 @@
 		MemberProfileForm,
 		MemberCreateSubscribeDialog,
 		MemberContactForm,
+		canEditContact,
 	} from '#lib/member/index.js'
 	import MembersBadges from '../MembersBadges.svelte'
 	import { Journal } from '#lib/log/index.js'
@@ -25,6 +26,8 @@
 	// Créer un champ de profil passe par `permission.admin`: un responsable consulte la fiche
 	// mais ne définit pas ce qu'on demande aux membres.
 	const isAdmin = $derived(!!data.member?.roles.includes('admin') || !!data.userIsRoot)
+
+	const canEditCoordinates = $derived(canEditContact(data.member, data.memberProfile))
 
 	let createSubscribeDialog: HTMLDialogElement = $state()!
 </script>
@@ -48,15 +51,17 @@
 			{#if data.memberProfile.email && !data.memberProfile.userId}
 				<MemberResendInviteForm email={data.memberProfile.email} />
 			{/if}
-			<a
-				href={urlParam.with({ form_member_contact: '{}' })}
-				data-sveltekit-replacestate
-				data-sveltekit-reset="false"
-				class="btn btn-square btn-sm btn-secondary"
-				use:tip={{ content: `Modifier les coordonnées de ${data.memberProfile.firstName}` }}
-			>
-				<PencilIcon size={20} />
-			</a>
+			{#if canEditCoordinates}
+				<a
+					href={urlParam.with({ form_member_contact: '{}' })}
+					data-sveltekit-replacestate
+					data-sveltekit-reset="false"
+					class="btn btn-square btn-sm btn-secondary"
+					use:tip={{ content: `Modifier les coordonnées de ${data.memberProfile.firstName}` }}
+				>
+					<PencilIcon size={20} />
+				</a>
+			{/if}
 		{/snippet}
 
 		<div class="flex gap-2 mt-2">
@@ -147,13 +152,15 @@
 	title="Nouvelle inscription pour {data.memberProfile.firstName}"
 />
 
-<Drawer
-	title="Modifier les coordonnées de {data.memberProfile.firstName}"
-	key="form_member_contact"
-	class="surface-drawer"
-	classBody="pt-4"
->
-	{#snippet children({ close })}
-		<MemberContactForm member={data.memberProfile} onsuccess={() => close()} />
-	{/snippet}
-</Drawer>
+{#if canEditCoordinates}
+	<Drawer
+		title="Modifier les coordonnées de {data.memberProfile.firstName}"
+		key="form_member_contact"
+		class="surface-drawer"
+		classBody="pt-4"
+	>
+		{#snippet children({ close })}
+			<MemberContactForm member={data.memberProfile} onsuccess={() => close()} />
+		{/snippet}
+	</Drawer>
+{/if}

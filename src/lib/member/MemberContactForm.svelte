@@ -2,6 +2,7 @@
 	import type { MemberProfile } from '#lib/server/index.js'
 	import { InputString } from 'fuma'
 	import { enhanceForm } from '#lib/enhanceForm.js'
+	import { canEditContactEmail } from './contactAccess'
 	import { updateMemberContact } from './memberAdmin.remote'
 
 	interface Props {
@@ -21,13 +22,20 @@
 	)}
 	class="grid grid-cols-2 gap-4 {klass}"
 >
-	<InputString
-		field={remoteForm.fields.email}
-		label="Email"
-		value={member.email ?? ''}
-		class="col-span-2"
-		inputmode="email"
-	/>
+	{#if canEditContactEmail(member)}
+		<InputString
+			field={remoteForm.fields.email}
+			label="Email"
+			value={member.email ?? ''}
+			class="col-span-2"
+			inputmode="email"
+		/>
+	{:else}
+		<p class="col-span-2 text-sm">
+			L'adresse courriel est celle de son compte: {member.firstName} peut la changer depuis
+			<span class="font-medium">Mon compte</span>.
+		</p>
+	{/if}
 
 	<InputString field={remoteForm.fields.firstName} label="Prénom" value={member.firstName} />
 	<InputString field={remoteForm.fields.lastName} label="Nom de famille" value={member.lastName} />

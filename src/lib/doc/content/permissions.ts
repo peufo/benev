@@ -54,8 +54,17 @@ export const PERMISSIONS: PermissionRow[] = [
 	},
 	{ label: 'Supprimer un membre', values: [true, true, 'Soi-même', 'Soi-même'] },
 	{
-		label: 'Modifier les profils de membres',
+		label: 'Modifier les réponses aux champs de profil',
 		values: [true, true, true, 'Son propre profil (sauf les champs en lecture seule)'],
+	},
+	{
+		label: "Modifier les coordonnées d'un membre",
+		values: [
+			"Oui, sauf l'adresse courriel d'un membre qui a un compte",
+			"Oui, sauf l'adresse courriel d'un membre qui a un compte",
+			"Seulement d'un membre sans compte et sans rôle",
+			'Les siennes, depuis son compte',
+		],
 	},
 	{ label: 'Inviter un nouveau membre', values: [true, true, true, false] },
 	{ label: 'Importer des membres', values: [true, true, false, false] },
