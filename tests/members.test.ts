@@ -108,6 +108,24 @@ test.describe.serial('Membres et invitations', () => {
 		await expect(required.locator('input')).not.toBeChecked()
 	})
 
+	/** Créer le champ ferme le tiroir et coche la colonne: deux écritures de l'URL qui se suivent. */
+	test('Un champ créé depuis la table y affiche sa colonne', async () => {
+		await gotoHydrated(page, `/${event.eventId}/admin/members`)
+		await page.locator('thead th').last().getByRole('button').click()
+		await page.getByTitle('Ajouter un champ').click()
+
+		const drawer = page.getByRole('dialog', { name: 'Nouveau champ' })
+		await drawer.getByRole('button', { name: 'Type de champ' }).click()
+		await page.getByRole('option', { name: 'Text', exact: true }).click()
+		await drawer.getByLabel('Nom', { exact: true }).fill('Permis')
+		await drawer.getByRole('button', { name: 'Valider', exact: true }).click()
+
+		await expect(drawer).toBeHidden()
+		// Pas la dernière cellule: son menu liste toutes les colonnes, cochées ou non.
+		const heads = page.locator('thead th:not(:last-child)')
+		await expect(heads.filter({ hasText: 'Permis' })).toBeVisible()
+	})
+
 	/**
 	 * Les champs à choix y sont des listes déroulantes, le cas fragile: leur sélection vit dans
 	 * le composant, que ni le `reset()` natif ni l'arrivée de nouvelles données ne restaurent.

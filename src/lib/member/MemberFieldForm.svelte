@@ -5,7 +5,6 @@
 	import type { Field } from '@prisma/client'
 	import { MEMBER_FIELD_TYPE } from '#lib/constant/index.js'
 	import { enhanceForm } from '#lib/enhanceForm.js'
-	import { globalEvents } from '#lib/globalEvents.js'
 	import { createMemberField, deleteMemberField, updateMemberField } from './memberField.remote'
 
 	interface Props {
@@ -58,11 +57,7 @@
 	{...remoteForm.enhance(
 		enhanceForm({
 			success: field.id ? 'Champ modifié' : 'Champ ajouté',
-			onsuccess: () => {
-				const created = field.id ? undefined : remoteForm.result
-				if (created) globalEvents.emit('field_created', created)
-				onsuccess?.(created)
-			},
+			onsuccess: () => onsuccess?.(field.id ? undefined : remoteForm.result),
 		})
 	)}
 	class="flex flex-col gap-4"

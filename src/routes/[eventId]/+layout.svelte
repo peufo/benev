@@ -21,6 +21,7 @@
 	import { MemberFieldForm } from '#lib/member/index.js'
 	import DrawersForm from '#lib/DrawersForm.svelte'
 	import { fieldCall } from '#lib/drawerCall.svelte.js'
+	import { globalEvents } from '#lib/globalEvents.js'
 	import { MediaDrawer } from '#lib/material/media/index.js'
 	import EventMenu from './EventMenu.svelte'
 	import FooterLink from './FooterLink.svelte'
@@ -230,7 +231,11 @@
 					// Lu avant la fermeture, qui retire de l'URL la clé dont dépend `current`.
 					const caller = fieldCall.current
 					await close()
-					if (created) caller?.oncreated?.(created)
+					if (!created) return
+					// Annoncé une fois le tiroir fermé: qui navigue en réponse verrait sinon sa
+					// navigation annulée par celle de la fermeture.
+					globalEvents.emit('field_created', created)
+					caller?.oncreated?.(created)
 				}}
 			/>
 		{/snippet}

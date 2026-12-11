@@ -38,7 +38,7 @@
 		const PARAM_VISIBLE_KEY = 'members_fields_visible'
 		const fieldsVisible = jsonParse<string[]>(urlParam.get(PARAM_VISIBLE_KEY), [])
 		fieldsVisible.push(`field_${field.id}`)
-		const url = urlParam.with({ [PARAM_VISIBLE_KEY]: JSON.stringify(fieldsVisible) }, 'form_field')
+		const url = urlParam.with({ [PARAM_VISIBLE_KEY]: JSON.stringify(fieldsVisible) })
 		await goto(url, { reset: false, refreshAll: true })
 	}
 </script>
