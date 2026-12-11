@@ -88,19 +88,19 @@
 		"
 	></video>
 
-	<div class="flex gap-2 items-center justify-center py-2">
+	<div class="flex gap-1.5 lg:gap-2 items-center justify-center py-2">
 		{#each videos as _, i (i)}
 			{@const isActive = i === activeIndex}
 			<button
 				onclick={() => setActive(i)}
 				class="badge badge-lg badge-primary transition-opacity duration-300 {isActive
-					? 'opacity-100'
-					: 'opacity-40 hover:opacity-70'}"
+					? 'min-w-0 px-2.5 text-sm opacity-100 lg:px-3 lg:text-base'
+					: 'shrink-0 px-2.5 opacity-40 hover:opacity-70 lg:px-3'}"
 				aria-label="Voir {videos[i].title}"
 				use:tip={{ content: videos[i].title, disable: isActive }}
 			>
 				{#if isActive}
-					<div class="whitespace-nowrap text-center" transition:slide={{ axis: 'x' }}>
+					<div class="truncate text-center" transition:slide={{ axis: 'x' }}>
 						{videos[i].title}
 					</div>
 				{/if}

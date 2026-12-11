@@ -62,7 +62,7 @@
 			{#each steps as step, i (step.number)}
 				{@const isActive = $activeVideoIndex === i}
 				<div
-					class="grid md:grid-cols-2 gap-10 items-center transition-opacity duration-700"
+					class="grid grid-cols-1 md:grid-cols-2 gap-10 items-center transition-opacity duration-700"
 					class:opacity-100={isActive || $activeVideoIndex === -1}
 					class:opacity-40={!isActive && $activeVideoIndex !== -1}
 				>
