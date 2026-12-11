@@ -3,6 +3,7 @@ import type { Event, Media, Team } from '@prisma/client'
 import { modelMemberCondition } from '#lib/models/index.js'
 import type { LogDataMap } from '#lib/log/logMap.js'
 import type { ErrorCode } from '#lib/error.js'
+import type { Pricing } from '#lib/currency.js'
 
 declare global {
 	namespace App {
@@ -24,6 +25,8 @@ declare global {
 			isLeader?: boolean
 			team?: Team
 			userIsRoot?: boolean
+			/** Posé par le layout racine; absent d'une page d'erreur. */
+			pricing?: Pricing
 		}
 		interface Error {
 			/** Posé seulement quand le client doit réagir à l'erreur, pas juste l'afficher. */

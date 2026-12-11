@@ -1,11 +1,12 @@
 import type { Prisma } from '@prisma/client'
 import z from 'zod'
+import { CURRENCIES } from '#lib/currency.js'
 import { zConnect } from './form'
 
 export const modelCheckout = z.object({
 	name: z.string(),
 	amount: z.number(),
-	currency: z.enum(['CHF', 'EUR']).optional(),
+	currency: z.enum(CURRENCIES).optional(),
 	user: zConnect,
 	products: z
 		.array(

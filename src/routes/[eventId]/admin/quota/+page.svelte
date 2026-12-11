@@ -37,6 +37,7 @@
 					{#each upgradeOptions as option (option.tier)}
 						<TierCard
 							tier={option.tier}
+							from={event.tier}
 							features={upgradeFeatures(option.tier)}
 							action={{
 								label: `Passer à ${EVENT_TIER[option.tier].label}`,

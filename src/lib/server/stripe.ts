@@ -7,6 +7,8 @@ import type { User } from 'lucia'
 import { error } from '@sveltejs/kit'
 
 import { prisma, sendEmailComponent, createSSE } from '#lib/server/index.js'
+import { priceIdAmount } from '#lib/tierPrice.js'
+import type { Pricing } from '#lib/currency.js'
 import { useProduct } from '#lib/server/useProduct.js'
 import { EmailCheckoutValidation } from '#lib/email/index.js'
 
@@ -20,7 +22,10 @@ export const useStripe = () => (client ??= new Stripe(PRIVATE_STRIPE_KEY))
 const bus = new EventEmitter()
 
 type CheckoutOptions = {
-	getLineItems: (user: User, url: URL) => Stripe.Checkout.SessionCreateParams.LineItem[]
+	getLineItems: (
+		url: URL,
+		pricing: Pricing
+	) => Promise<Stripe.Checkout.SessionCreateParams.LineItem[]>
 	returnPath: string
 	onSuccess: (checkout: Stripe.Checkout.Session, items: Stripe.LineItem[]) => Promise<void>
 	hookSecretKey: string
@@ -40,14 +45,16 @@ async function getStripCustomerId(user: User): Promise<string> {
 
 function useCheckout(options: CheckoutOptions) {
 	return {
-		async create(user: User, url: URL) {
-			const lineItems = options.getLineItems(user, url)
+		async create(user: User, url: URL, pricing: Pricing) {
+			const lineItems = await options.getLineItems(url, pricing)
 			if (!lineItems.length) throw Error('Once on item is required')
 			const { client_secret } = await useStripe().checkout.sessions.create({
 				mode: 'payment',
 				ui_mode: 'embedded_page',
 				customer: await getStripCustomerId(user),
 				allow_promotion_codes: true,
+				// Stripe proposerait sinon sa propre conversion, à un autre montant que nos tarifs.
+				adaptive_pricing: { enabled: false },
 				// Sans cela, Stripe n'émet qu'un reçu: la facture PDF que l'utilisateur
 				// télécharge depuis « Mes achats » n'existe que si on la demande ici.
 				invoice_creation: { enabled: true },
@@ -55,6 +62,7 @@ function useCheckout(options: CheckoutOptions) {
 				return_url: `${url.origin}${options.returnPath}?checkoutId={CHECKOUT_SESSION_ID}`,
 				metadata: {
 					eventId: url.searchParams.get('eventId') || '',
+					priceId: url.searchParams.get('price') || '',
 				},
 			})
 			if (!client_secret) throw Error('Create checkout failed')
@@ -117,10 +125,24 @@ function useCheckout(options: CheckoutOptions) {
 export const checkout = useCheckout({
 	returnPath: '/me/checkouts',
 	hookSecretKey: PRIVATE_STRIPE_WEBHOOK_KEY,
-	getLineItems(user, url) {
+	async getLineItems(url, pricing) {
 		const price = url.searchParams.get('price')
 		if (!price) throw new Error(`Url param "price" is required`)
-		return [{ price, quantity: 1 }]
+		const amount = priceIdAmount(price, pricing)
+		// Un prix hors des plans, une offre Pro négociée par exemple, n'existe que dans Stripe.
+		if (pricing.currency === 'CHF' || amount === null) return [{ price, quantity: 1 }]
+
+		const { product } = await useStripe().prices.retrieve(price)
+		return [
+			{
+				price_data: {
+					currency: pricing.currency.toLowerCase(),
+					unit_amount: amount * 100,
+					product: typeof product === 'string' ? product : product.id,
+				},
+				quantity: 1,
+			},
+		]
 	},
 	async onSuccess(checkout, items) {
 		const userEmail = checkout.customer_details?.email || ''
@@ -131,7 +153,9 @@ export const checkout = useCheckout({
 
 		const products: Prisma.ProductCreateManyCheckoutInput[] = []
 		for (const item of items) {
-			const priceId = item.price?.id || 'wtf'
+			// Un montant en euros crée un prix à usage unique dans Stripe: seules les métadonnées
+			// disent encore quel plan a été acheté.
+			const priceId = checkout.metadata?.priceId || item.price?.id || 'wtf'
 			products.push({ name: item.description || 'Pas de description', priceId })
 		}
 

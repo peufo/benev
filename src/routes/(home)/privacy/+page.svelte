@@ -228,10 +228,13 @@
 
 	<section>
 		<h2>6. Cookies</h2>
-		<p>benevio pose deux cookies, tous strictement nécessaires :</p>
+		<p>benevio ne pose que des cookies strictement nécessaires :</p>
 		<ul>
 			<li>un cookie de session, pour te garder connecté ;</li>
-			<li>un cookie technique de courte durée, uniquement si tu passes par la connexion Google.</li>
+			<li>
+				un cookie technique de courte durée, uniquement si tu passes par la connexion Google ;
+			</li>
+			<li>un cookie d'un jour, uniquement si tu ouvres un lien d'invitation, pour la retrouver.</li>
 		</ul>
 		<p>
 			Aucun cookie publicitaire, aucun traceur, aucune mesure d'audience, aucun bouton de réseau

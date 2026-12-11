@@ -1,5 +1,5 @@
 import type { Thing, WithContext } from 'schema-dts'
-import { EVENT_TIER, parseTierPrice } from '#lib/constant/index.js'
+import { EVENT_TIER } from '#lib/constant/index.js'
 import { mapUrl } from '#lib/location/index.js'
 import { FEATURES } from '#lib/landing/features.js'
 import { SITE_DESCRIPTION, SITE_NAME } from './metaTags'
@@ -71,14 +71,13 @@ export function softwareApplicationSchema(siteUrl: string): WithContext<Thing> {
 /** Un `Offer` par plan chiffré. Le plan « Pro » (sur mesure) n'a pas de prix à déclarer. */
 function tierOffers(siteUrl: string) {
 	return Object.entries(EVENT_TIER).flatMap(([tier, { label, price }]) => {
-		const { value, unit } = parseTierPrice(price)
-		if (!unit) return []
+		if (price === null) return []
 		return [
 			{
 				'@type': 'Offer' as const,
 				name: label,
-				price: value,
-				priceCurrency: unit,
+				price: String(price),
+				priceCurrency: 'CHF',
 				category: tier,
 				url: `${siteUrl}/me/events/create?plan=${tier}`,
 			},

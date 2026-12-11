@@ -80,7 +80,7 @@ La lisibilité en extérieur et sur petit écran n'est donc pas une précaution 
 | Premium  | 249 CHF    | illimité        |
 | Pro      | sur mesure | illimité        |
 
-Paiements par Stripe. Prix en CHF; le produit est ancré en Suisse (Dev Voisard, Switzerland).
+Paiements par Stripe. Le CHF est l'unique prix de référence; l'euro en est déduit au cours de la BCE, arrondi à l'euro supérieur pour ne jamais revenir moins cher (`#lib/currency.ts`). Le produit est ancré en Suisse (Dev Voisard, Switzerland).
 
 **Contraintes durables**
 

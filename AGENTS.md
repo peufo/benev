@@ -818,7 +818,12 @@ breaks `svelte-check`.
 ## Payments, Email, Media
 
 - **Tiers**: events sit on `basic`, `standard`, `premium` or `pro` (`EventTier` enum), with member
-  quotas in `#lib/constant` enforced by `computeIsTierQuotaReached` in `#lib/tierQuota.ts`. Stripe
+  quotas in `#lib/constant` enforced by `computeIsTierQuotaReached` in `#lib/tierQuota.ts`. Prices
+  are declared in CHF only; the euro is derived from the ECB rate, rounded up (`getPricing` in
+  `#lib/server/currency.ts`, for display and checkout alike). Visitors whose browser announces a
+  euro-zone region read it below the CHF price and pay in euros by default; `?currency=` on the
+  checkout page overrides it. A euro session creates a one-off
+  Stripe price, so the plan is read from the session's `priceId` metadata. Stripe
   handles checkout sessions and webhook validation; the webhook endpoint is
   `/me/checkouts/validation` (`+server.ts`, POST), and signatures are verified with
   `PRIVATE_STRIPE_WEBHOOK_KEY`.

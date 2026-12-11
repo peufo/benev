@@ -184,7 +184,8 @@ export const EVENT_TIER: Record<
 	{
 		label: string
 		max: number | null
-		price: string
+		/** En francs, la devise de référence: `#lib/currency.ts` en déduit l'euro. */
+		price: number | null
 		priceId: string | null
 		upgradePriceId?: Partial<Record<EventTier, string>>
 	}
@@ -192,26 +193,26 @@ export const EVENT_TIER: Record<
 	basic: {
 		label: 'Basique',
 		max: 50,
-		price: '0 CHF',
+		price: 0,
 		priceId: null,
 	},
 	standard: {
 		label: 'Standard',
 		max: 200,
-		price: '99 CHF',
+		price: 99,
 		priceId: PRICE_STANDARD,
 	},
 	premium: {
 		label: 'Premium',
 		max: null,
-		price: '249 CHF',
+		price: 249,
 		priceId: PRICE_PREMIUM,
 		upgradePriceId: { standard: PRICE_STANDARD_TO_PREMIUM },
 	},
 	pro: {
 		label: 'Pro',
 		max: null,
-		price: 'Sur mesure',
+		price: null,
 		priceId: null,
 	},
 } as const
@@ -228,16 +229,6 @@ export const EVENT_TIER_SUPPORT: Partial<Record<EventTier, string>> = {
 } as const
 
 export { TERMS_VERSION } from './terms'
-
-/**
- * Découpe le prix d'un plan en valeur et devise.
- * `unit` est absent pour les plans sans montant chiffré (« Sur mesure »).
- */
-export function parseTierPrice(price: string): { value: string; unit?: string } {
-	const [value, unit] = price.split(' ')
-	if (!unit || isNaN(+value)) return { value: price }
-	return { value, unit }
-}
 
 export const MEMBER_FIELD_TYPE: OptionRecord<Field['type']> = {
 	string: { label: 'Text', icon: TypeIcon },

@@ -2,20 +2,26 @@
 	import type { ResolvedPathname } from '$app/types'
 	import type { EventTier } from '@prisma/client'
 	import { CheckIcon, InfinityIcon } from '@lucide/svelte'
-	import { EVENT_TIER, parseTierPrice } from '#lib/constant/index.js'
+	import { page } from '$app/state'
+	import { EVENT_TIER } from '#lib/constant/index.js'
+	import { tierPrice, tierPriceInEur } from '#lib/tierPrice.js'
 
 	interface Props {
 		tier: EventTier
+		/** Le plan déjà payé: la carte annonce alors ce qu'il reste à payer. */
+		from?: EventTier
 		action?: { label: string; href: ResolvedPathname } | 'current' | undefined
 		features?: string[]
 	}
 
-	let { tier, action = undefined, features = [] }: Props = $props()
+	let { tier, from = 'basic', action = undefined, features = [] }: Props = $props()
 
 	let config = $derived(EVENT_TIER[tier])
 	let isCurrent = $derived(action === 'current')
 	let actionConfig = $derived(action && action !== 'current' ? action : null)
-	let price = $derived(parseTierPrice(config.price))
+	let price = $derived(tierPrice(tier, from))
+	let showEur = $derived(page.data.pricing?.currency === 'EUR')
+	let priceInEur = $derived(showEur ? tierPriceInEur(tier, page.data.pricing!.eurRate, from) : null)
 </script>
 
 <div class="card bg-base-100 border border-soft shadow-sm flex flex-col">
@@ -33,9 +39,20 @@
 					{price.value}
 				</span>
 				{#if price.unit}
-					<span class="text-lg text-base-content/60">{price.unit}</span>
+					<span class="text-lg text-base-content/70">{price.unit}</span>
 				{/if}
 			</div>
+			{#if priceInEur}
+				<p class="text-base font-medium text-base-content/80">ou {priceInEur}</p>
+			{:else if showEur}
+				<!-- Côte à côte, la carte du plan gratuit garde sa liste alignée sur ses voisines. -->
+				<p class="hidden text-base md:block" aria-hidden="true">&nbsp;</p>
+			{/if}
+			{#if from !== 'basic'}
+				<p class="mt-1 text-sm text-base-content/70">
+					La différence avec ton plan {EVENT_TIER[from].label}
+				</p>
+			{/if}
 
 			<ul class="mt-4 space-y-2 text-base-content/80">
 				<li class="flex items-start gap-2">

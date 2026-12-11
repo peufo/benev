@@ -1,5 +1,6 @@
 import { auth, closeTransporter, drainEmailQueue } from '#lib/server/index.js'
 import { startScheduler, stopScheduler } from '#lib/server/tasks/index.js'
+import { getEurRate } from '#lib/server/currency.js'
 import { settleBackground } from '#lib/server/background.js'
 import { SCHEDULER_DISABLED } from '$app/env/private'
 import { building } from '$app/env'
@@ -13,6 +14,9 @@ import { normalizeCaughtError } from '#lib/error.js'
 z.config(z.locales.fr())
 
 if (!building && !SCHEDULER_DISABLED) void startScheduler()
+
+// Le premier appel ne rend que le cours de repli: fait ici, aucune page ne l'affiche.
+if (!building) getEurRate()
 
 // `adapter-node` n'appelle jamais `process.exit()`: il ferme le serveur HTTP puis émet cet
 // évènement, et le processus s'éteint quand la boucle est vide. La file d'emails a donc le temps

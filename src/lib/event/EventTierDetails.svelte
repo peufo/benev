@@ -2,6 +2,7 @@
 	import type { Event } from '@prisma/client'
 	import { UsersIcon, InfinityIcon, TriangleAlertIcon } from '@lucide/svelte'
 	import { EVENT_TIER } from '#lib/constant/index.js'
+	import { tierPriceLabel } from '#lib/tierPrice.js'
 
 	interface Props {
 		event: Event
@@ -25,7 +26,7 @@
 	<div class="card-body">
 		<h2 class="card-title">
 			<span>Plan {tier.label}</span>
-			<span class="text-base-content/60">— {tier.price}</span>
+			<span class="text-base-content/60">— {tierPriceLabel(event.tier)}</span>
 		</h2>
 
 		<div class="mt-4 flex items-center gap-1.5 text-sm opacity-80">

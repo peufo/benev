@@ -1,9 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths'
 	import { LegalPage, LEGAL_ENTITY } from '#lib/layout/index.js'
+	import type { EventTier } from '@prisma/client'
+	import { tierPriceInEur, tierPriceLabel } from '#lib/tierPrice.js'
 	import { EVENT_TIER, EVENT_TIER_SUPPORT } from '#lib/constant/index.js'
 
-	const tiers = Object.values(EVENT_TIER)
+	let { data } = $props()
+
+	const tiers = Object.entries(EVENT_TIER) as [EventTier, (typeof EVENT_TIER)[EventTier]][]
 </script>
 
 <LegalPage title="Conditions de vente">
@@ -30,10 +34,16 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each tiers as tier (tier.label)}
+					{#each tiers as [key, tier] (key)}
+						{@const priceInEur = tierPriceInEur(key, data.pricing.eurRate)}
 						<tr>
 							<td>{tier.label}</td>
-							<td>{tier.price}</td>
+							<td>
+								{tierPriceLabel(key)}
+								{#if priceInEur}
+									ou {priceInEur}
+								{/if}
+							</td>
 							<td>
 								{tier.max === null ? 'Bénévoles illimités' : `Jusqu'à ${tier.max} bénévoles`}
 							</td>
@@ -78,12 +88,16 @@
 	<section>
 		<h2>3. Prix et paiement</h2>
 		<p>
-			Les prix sont indiqués en francs suisses (CHF). {LEGAL_ENTITY.name} n'est pas assujettie à la TVA
-			: les montants affichés sont nets, aucune TVA n'est ajoutée ni facturée. Le prix applicable est
-			celui affiché au moment de la commande. Un code promotionnel valide peut être saisi lors du paiement.
+			Les prix sont fixés en francs suisses (CHF). Tu peux aussi payer en euros : le montant est
+			alors converti au cours de référence de la Banque centrale européenne, arrondi à l'euro
+			supérieur, et peut donc varier d'un jour à l'autre. {LEGAL_ENTITY.name} n'est pas assujettie à la
+			TVA : les montants affichés sont nets, aucune TVA n'est ajoutée ni facturée. Le prix applicable
+			est celui affiché au moment de la commande. Un code promotionnel valide peut être saisi lors du
+			paiement.
 		</p>
 		<p>
-			Le paiement s'effectue par carte, via Stripe. <b
+			Le paiement s'effectue via Stripe, par carte ou, en euros, par les autres moyens que Stripe
+			propose à ce moment-là, comme Bancontact. <b
 				>Aucune donnée de carte bancaire ne transite par benevio ni n'y est stockée.</b
 			> Le palier est activé dès la confirmation du paiement.
 		</p>
