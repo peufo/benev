@@ -1,10 +1,9 @@
 import { ensureFieldsWithFilterAreVisibles } from 'fuma/server'
 import { prisma } from '#lib/server/index.js'
-import { getMembers, membersFilterShape } from './getMembers.server'
+import { getMembers, isMembersFilterKey } from './getMembers.server'
 
 export const load = async ({ url, parent, params: { eventId } }) => {
-	const isFilterKey = (key: string) => key.startsWith('field_') || key in membersFilterShape
-	ensureFieldsWithFilterAreVisibles('members', url, isFilterKey)
+	ensureFieldsWithFilterAreVisibles('members', url, isMembersFilterKey)
 
 	const { event } = await parent()
 

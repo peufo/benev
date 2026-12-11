@@ -14,7 +14,7 @@ import { sharedPage } from './sharedPage'
 
 /**
  * L'entrée de l'import: on choisit une source, un autre évènement dont on est admin ou un
- * fichier CSV, et on arrive sur le mappage. Chaque colonne du fichier y reçoit un champ deviné,
+ * fichier CSV, et on arrive sur le mappage. D'un évènement, on filtre d'abord les membres. Chaque colonne du fichier y reçoit un champ deviné,
  * et celles qui ne passent pas sont signalées. Lire les membres d'un autre évènement reste
  * réservé aux admins.
  */
@@ -23,6 +23,7 @@ test.describe.serial('Import de membres', () => {
 	const source = useEvent('Source')
 	const page = sharedPage()
 	const leadPage = sharedPage()
+	const adminPage = sharedPage()
 
 	test('Préparation: deux évènements, un·e responsable dans la cible', async () => {
 		await signIn(page, await seedUser('Boss'))
@@ -49,6 +50,15 @@ test.describe.serial('Import de membres', () => {
 			lastName: 'Hopper',
 			email: 'grace@example.com',
 		})
+		// Jamais approuvé par la source: l'import ne le propose que si on retire le filtre.
+		await prisma.member.create({
+			data: {
+				eventId: source.eventId,
+				firstName: 'Alan',
+				lastName: 'Turing',
+				isValidedByEvent: false,
+			},
+		})
 
 		await seedField(target.eventId, {
 			name: 'Taille',
@@ -69,19 +79,38 @@ test.describe.serial('Import de membres', () => {
 		await signIn(leadPage, lead)
 	})
 
-	test("L'admin ne coche que les responsables de l'autre évènement", async () => {
-		await gotoHydrated(page, `/${target.eventId}/admin/members/import/event/${source.eventId}`)
-		const shortcut = page.getByRole('button', { name: 'Ne cocher que les responsables (1)' })
-		await shortcut.click()
-		await expect(shortcut).toBeDisabled()
-		// Triés par nom de famille: Marie, la seule responsable, ouvre la liste.
-		await expect(page.getByText('1 membre à importer')).toBeVisible()
-		await expect(page.getByLabel('Importer la ligne 1')).toBeChecked()
-		await expect(page.getByLabel('Importer la ligne 2')).not.toBeChecked()
+	test("L'admin filtre les membres de l'autre évènement", async () => {
+		await gotoHydrated(page, `/${target.eventId}/admin/members/import`)
+		await page.locator('#source-event').getByRole('link', { name: source.eventName }).click()
+		await expect(
+			page.getByRole('heading', { name: `Choisir les membres de « ${source.eventName} »` })
+		).toBeVisible()
 
-		await page.getByLabel('Importer toutes les lignes').check()
-		await expect(page.getByText('décochée')).toHaveCount(0)
-		await expect(shortcut).toBeEnabled()
+		// Les membres que la source n'a pas approuvés sont écartés d'office, et le filtre se retire.
+		const row = (name: string) => page.getByRole('row').filter({ hasText: name })
+		await expect(row('Marie Curie')).toBeVisible()
+		await expect(row('Alan Turing')).toHaveCount(0)
+		await page.getByRole('link', { name: 'Approuvés seulement' }).click()
+		await expect(row('Alan Turing')).toBeVisible()
+		// Sa fiche appartient à l'autre évènement: aucun lien n'y mène d'ici.
+		await expect(page.getByRole('link', { name: 'Alan Turing' })).toHaveCount(0)
+
+		// Le même filtre de rôle que la table des membres, son icône portant le lien.
+		await page.locator('a[href*="role=leader"]').click()
+		await expect(row('Marie Curie')).toBeVisible()
+		await expect(row('Pierre Curie')).toHaveCount(0)
+
+		await page.getByRole('link', { name: 'Continuer avec 1 membre' }).click()
+		await page.waitForURL(`**/import/event/${source.eventId}/mapping?*`)
+		await expect(page.getByText('1 membre à importer')).toBeVisible()
+		await expect(page.getByLabel('Ligne 1, colonne « Prénom »')).toHaveValue('Marie')
+
+		// D'autres filtres, d'autres lignes: la table mappée suit, elle ne garde pas la précédente.
+		await page.getByRole('button', { name: 'Retour' }).click()
+		await page.locator('a.btn-primary.join-item').click()
+		await page.getByRole('searchbox', { name: 'Recherche' }).fill('Curie')
+		await page.getByRole('link', { name: 'Continuer avec 2 membres' }).click()
+		await expect(page.getByText('2 membres à importer')).toBeVisible()
 	})
 
 	test("L'admin importe une partie des membres d'un autre évènement", async () => {
@@ -93,7 +122,9 @@ test.describe.serial('Import de membres', () => {
 		await expect(events.getByRole('link', { name: target.eventName })).toHaveCount(0)
 		await events.getByRole('link', { name: source.eventName }).click()
 
-		await page.waitForURL(`**/admin/members/import/event/${source.eventId}`)
+		await page.waitForURL(`**/admin/members/import/event/${source.eventId}?*`)
+		await page.getByRole('link', { name: /^Continuer avec \d+ membres$/ }).click()
+		await page.waitForURL(`**/import/event/${source.eventId}/mapping?*`)
 		await expect(
 			page.getByRole('heading', { name: `Importer depuis « ${source.eventName} »` })
 		).toBeVisible()
@@ -107,9 +138,10 @@ test.describe.serial('Import de membres', () => {
 		// La source vient du serveur: un rechargement la rend, décochée ou non.
 		await page.reload()
 		await awaitHydrated(page)
-		// Triés par nom de famille: les Curie ouvrent la liste, Pierre en deuxième.
-		await expect(page.getByLabel('Ligne 2, colonne « Prénom »')).toHaveValue('Pierre')
-		await page.getByLabel('Importer la ligne 2').uncheck()
+		// Triés par prénom, comme dans la table: Pierre ferme la liste.
+		const last = await page.getByLabel(/^Importer la ligne/).count()
+		await expect(page.getByLabel(`Ligne ${last}, colonne « Prénom »`)).toHaveValue('Pierre')
+		await page.getByLabel(`Importer la ligne ${last}`, { exact: true }).uncheck()
 		await expect(page.getByText('1 ligne décochée')).toBeVisible()
 
 		await page.getByRole('button', { name: /^Importer \d+ membres$/ }).click()
@@ -255,8 +287,21 @@ test.describe.serial('Import de membres', () => {
 		expect(response?.status()).toBe(200)
 		await awaitHydrated(page)
 		await expect(
-			page.getByRole('heading', { name: `Importer depuis « ${source.eventName} »` })
+			page.getByRole('heading', { name: `Choisir les membres de « ${source.eventName} »` })
 		).toBeVisible()
+
+		// La table en montre vingt par page, l'import les prend tous.
+		await page.getByRole('link', { name: /^Continuer avec 5\d membres$/ }).click()
+		await expect(page.getByText(/^5\d lignes/)).toBeVisible()
+	})
+
+	test("L'admin de la cible seule ne lit pas les membres de l'autre évènement", async () => {
+		const admin = await seedUser('Admin')
+		await seedMember(target.eventId, admin, { isAdmin: true })
+		await signIn(adminPage, admin)
+		const url = `/${target.eventId}/admin/members/import/event/${source.eventId}`
+		expect((await adminPage.goto(url))?.status()).toBe(403)
+		expect((await adminPage.goto(`${url}/mapping`))?.status()).toBe(403)
 	})
 
 	test("Un·e responsable n'y a pas accès", async () => {

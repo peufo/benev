@@ -1,23 +1,31 @@
-import { error } from '@sveltejs/kit'
-import { permission, prisma } from '#lib/server/index.js'
-import { getSourceMembers } from '#lib/server/memberImport.js'
-import { memberTable } from '#lib/member/import/index.js'
+import { ensureFieldsWithFilterAreVisibles } from 'fuma/server'
+import { prisma } from '#lib/server/index.js'
+import { getSourceEvent } from '#lib/server/memberImport.js'
+import { getMembers, isMembersFilterKey } from '../../../getMembers.server'
 
-export const load = async ({ locals, parent, params: { eventId, sourceEventId } }) => {
-	if (sourceEventId === eventId) error(400, 'Un évènement ne peut pas importer ses propres membres')
-	// Le layout garde l'évènement cible; lire les membres de la source demande d'en être admin aussi.
-	// Sans son quota: une édition passée au-delà de son offre reste une source, et la liste des
-	// sources (`getImportableEvents`) la propose.
+export const load = async ({ locals, url, parent, params: { eventId, sourceEventId } }) => {
+	// Le layout garde l'évènement cible.
 	await parent()
-	await permission.adminWithoutQuotaCheck(sourceEventId, locals)
+	const { memberFields, ...sourceEvent } = await getSourceEvent(sourceEventId, eventId, locals)
+	ensureFieldsWithFilterAreVisibles('members', url, isMembersFilterKey)
 
-	const [sourceEvent, { members, fields }] = await Promise.all([
-		prisma.event.findUniqueOrThrow({
-			where: { id: sourceEventId, deletedAt: null },
+	const [{ members, stats }, memberCount, sourceTeams] = await Promise.all([
+		getMembers({ ...sourceEvent, memberFields }, url),
+		prisma.member.count({ where: { eventId: sourceEventId } }),
+		prisma.team.findMany({
+			where: { eventId: sourceEventId },
 			select: { id: true, name: true },
+			orderBy: { name: 'asc' },
 		}),
-		getSourceMembers(sourceEventId),
 	])
 
-	return { sourceEvent, table: memberTable(members, fields) }
+	return {
+		sourceEvent: { id: sourceEvent.id, name: sourceEvent.name },
+		// `teams` et `fields` sont ceux de l'évènement cible, servis par les layouts.
+		sourceTeams,
+		sourceFields: memberFields,
+		members,
+		selectedCount: stats.nbMembers,
+		memberCount,
+	}
 }

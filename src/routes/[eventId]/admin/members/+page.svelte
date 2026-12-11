@@ -1,43 +1,24 @@
 <script lang="ts">
-	import { FunnelXIcon, UploadIcon, SigmaIcon, UserPlusIcon } from '@lucide/svelte'
+	import { UploadIcon, SigmaIcon, UserPlusIcon } from '@lucide/svelte'
 	import type { Field, Member } from '@prisma/client'
-	import { onMount, tick, untrack } from 'svelte'
+	import { onMount, tick } from 'svelte'
 	import { goto } from '$app/navigation'
 	import { page } from '$app/state'
 	import { eventPath } from '#lib/eventPath.js'
-	import { InputSearch, Surface, Badge } from '#lib/ui/index.js'
+	import { Surface } from '#lib/ui/index.js'
 	import TableViewSelect from '#lib/view/TableViewSelect.svelte'
 	import { Drawer, tip } from 'fuma'
-	import { Pagination } from 'fuma'
-	import { Table } from 'fuma'
 	import { urlParam } from 'fuma'
 	import { jsonParse } from 'fuma'
-	import { MemberActions, MemberCell, MemberCreateSubscribeDialog } from '#lib/member/index.js'
-	import { getMembersTableFields, getSubscribedTeams } from './membersTableFields'
-	import { msToHours } from './msToHours'
-	import type { MemberWithComputedValue } from './getMembers.server'
+	import { MemberActions, MemberCreateSubscribeDialog } from '#lib/member/index.js'
 	import MembersExport from './MembersExport.svelte'
-	import MembersFilter from './MembersFilter.svelte'
+	import MembersTable from './MembersTable.svelte'
 	import MembersBadges from './MembersBadges.svelte'
 	import MembersStats from './MembersStats.svelte'
 	import MembersEmails from './MembersEmails.svelte'
 	import { globalEvents } from '#lib/globalEvents.js'
 
 	let { data } = $props()
-
-	// Les colonnes non triviales se rendent par snippet: Svelte les déclare avant le corps du
-	// script, elles sont donc lisibles ici.
-	const cellSnippets = {
-		member: memberCell,
-		subscribesTeams: subscribesTeamsCell,
-		subscribesCountRequest: subscribesCountRequestCell,
-		subscribesHours: subscribesHoursCell,
-	}
-
-	// Recalculé à la main par `handleFieldCreated`: c'est de l'état, pas un dérivé.
-	let tableFields = $state(
-		untrack(() => getMembersTableFields(data.teams, data.fields, cellSnippets))
-	)
 
 	onMount(() => {
 		globalEvents.on('field_created', handleFieldCreated)
@@ -59,67 +40,22 @@
 		fieldsVisible.push(`field_${field.id}`)
 		const url = urlParam.with({ [PARAM_VISIBLE_KEY]: JSON.stringify(fieldsVisible) }, 'form_field')
 		await goto(url, { reset: false, refreshAll: true })
-		tableFields = getMembersTableFields(data.teams, data.fields, cellSnippets)
 	}
 </script>
 
-{#snippet memberCell(member: MemberWithComputedValue)}
-	<MemberCell {member} />
-{/snippet}
-
-{#snippet subscribesTeamsCell(member: MemberWithComputedValue)}
-	{@const { accepted, request } = getSubscribedTeams(member, data.teams)}
-	{#each accepted as name (name)}
-		<Badge content={name} />
-	{/each}
-	{#each request as name (name)}
-		<Badge content={name} class="badge-warning badge-outline" />
-	{/each}
-{/snippet}
-
-{#snippet subscribesCountRequestCell(member: MemberWithComputedValue)}
-	{#if member.subscribesCountRequest}
-		<Badge content={member.subscribesCountRequest.toString()} class="badge-warning badge-outline" />
-	{:else}
-		-
-	{/if}
-{/snippet}
-
-{#snippet subscribesHoursCell(member: MemberWithComputedValue)}
-	{#if member.workTimeRequest}
-		<div class="flex items-center">
-			<span>{msToHours(member.workTime)}</span>
-			<span class="opacity-80 ml-1 text-warning text-xs">
-				+{msToHours(member.workTimeRequest)}
-			</span>
-		</div>
-	{:else}
-		{msToHours(member.workTime)}
-	{/if}
-{/snippet}
-
 <div class="flex gap-3 items-start">
 	<Surface class="grow min-w-0">
-		<div class="flex flex-col gap-2">
-			<div class="flex gap-x-2 gap-y-2 flex-wrap">
-				<InputSearch class="max-w-43.75" />
-				<MembersFilter />
-
-				<div class="grow"></div>
-
+		<MembersTable
+			members={data.members}
+			teams={data.teams}
+			fields={data.fields}
+			onCreateField={() => goto(urlParam.with({ form_field: '{}' }))}
+		>
+			{#snippet tools()}
 				<a href={urlParam.with({ members_stats: 1 })} class="btn btn-square btn-sm xl:hidden">
 					<span class="inline-flex" use:tip={{ content: 'Afficher le résumé des membres' }}
 						><SigmaIcon size={18} /></span
 					>
-				</a>
-
-				<a
-					href={urlParam.without(...tableFields.map((f) => f.key), 'skip', 'take')}
-					class="btn btn-square btn-sm"
-				>
-					<span class="inline-flex" use:tip={{ content: 'Effacer les filtres' }}>
-						<FunnelXIcon size={18} />
-					</span>
 				</a>
 
 				<TableViewSelect key="members" views={data.views} ignoredKeys={['members_stats']} />
@@ -149,33 +85,19 @@
 				>
 					<UserPlusIcon size={20} />
 				</a>
-			</div>
-			{#key tableFields}
-				<Table
-					key="members"
-					items={data.members}
-					fields={tableFields}
-					placholder="Aucun membre trouvé"
-					onCreateField={() => goto(urlParam.with({ form_field: '{}' }))}
-					class="border-hard"
-				>
-					{#snippet actions(member)}
-						<MemberActions
-							{member}
-							onSubscribeDialog={async () => {
-								selectedMember = member
-								await tick()
-								createSubscribeDialog.showModal()
-							}}
-						/>
-					{/snippet}
-				</Table>
-			{/key}
+			{/snippet}
 
-			<div class="flex justify-end">
-				<Pagination />
-			</div>
-		</div>
+			{#snippet actions(member)}
+				<MemberActions
+					{member}
+					onSubscribeDialog={async () => {
+						selectedMember = member
+						await tick()
+						createSubscribeDialog.showModal()
+					}}
+				/>
+			{/snippet}
+		</MembersTable>
 	</Surface>
 
 	<div class="hidden xl:block surface p-2">

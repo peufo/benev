@@ -7,7 +7,7 @@
 	} from '@lucide/svelte'
 	import { goto } from '$app/navigation'
 	import { InputBoolean } from 'fuma'
-	import { eventPath } from '#lib/eventPath.js'
+	import { eventPath, withSearch } from '#lib/eventPath.js'
 	import { plural } from '#lib/utils.js'
 	import { Placeholder, Section, Surface } from '#lib/ui/index.js'
 	import { importSource } from './importSource.svelte'
@@ -95,9 +95,13 @@
 					<li>
 						<a
 							class="menu-item"
-							href={eventPath('/admin/members/import/event/[sourceEventId]', {
-								sourceEventId: event.id,
-							})}
+							href={withSearch(
+								eventPath('/admin/members/import/event/[sourceEventId]', {
+									sourceEventId: event.id,
+								}),
+								// Importer approuve: on part des membres que la source avait approuvés.
+								'?isValidedByEvent=true'
+							)}
 						>
 							<span class="grow font-medium">{event.name}</span>
 							<span class="text-sm text-base-content/70">

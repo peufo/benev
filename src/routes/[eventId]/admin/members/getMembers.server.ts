@@ -22,7 +22,7 @@ import { combinationKey } from './fieldsSummary'
 
 export type MemberWithComputedValue = Awaited<ReturnType<typeof getMembers>>['members'][number]
 
-export const membersFilterShape = {
+const membersFilterShape = {
 	memberId: z.string().optional(),
 	search: z.string().optional(),
 	createdAt: filterRange,
@@ -39,6 +39,9 @@ export const membersFilterShape = {
 	isAbsent: filterBoolean,
 	role: z.enum(['member', 'leader', 'admin']).optional(),
 }
+
+export const isMembersFilterKey = (key: string) =>
+	key.startsWith('field_') || key in membersFilterShape
 
 export const getMembers = async (event: Event & { memberFields: Field[] }, url: URL) => {
 	const eventId = event.id

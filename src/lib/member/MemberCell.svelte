@@ -9,18 +9,14 @@
 
 	interface Props {
 		member: MemberWithComputedValues & { subscribes?: Subscribe[] }
+		/** Faux pour un membre sans fiche dans l'évènement courant. */
+		linked?: boolean
 	}
 
-	let { member }: Props = $props()
+	let { member, linked = true }: Props = $props()
 </script>
 
-<a
-	class="menu-item pl-0 py-0 flex gap-2 items-center group"
-	href={withSearch(
-		eventPath('/admin/members/[memberId]', { memberId: member.id }),
-		page.url.search
-	)}
->
+{#snippet content()}
 	<Avatar
 		firstName={member.firstName}
 		avatarId={member.avatarId}
@@ -37,4 +33,20 @@
 	{#if member.subscribes}
 		<MemberAbsences subscribes={member.subscribes} />
 	{/if}
-</a>
+{/snippet}
+
+{#if linked}
+	<a
+		class="menu-item pl-0 py-0 flex gap-2 items-center group"
+		href={withSearch(
+			eventPath('/admin/members/[memberId]', { memberId: member.id }),
+			page.url.search
+		)}
+	>
+		{@render content()}
+	</a>
+{:else}
+	<div class="flex gap-2 items-center">
+		{@render content()}
+	</div>
+{/if}

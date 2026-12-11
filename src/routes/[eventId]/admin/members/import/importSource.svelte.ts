@@ -32,7 +32,7 @@ const KEY = 'import_source'
  */
 class ImportSource {
 	text: TextSource | null = $state(null)
-	/** Ce qui identifie la source de `table`: `csv`, `paste`, ou `event:<id>`. */
+	/** Ce qui identifie la source de `table`: `csv`, `paste`, ou `event:<id>?<filtres>`. */
 	key: string | null = $state(null)
 	table: ImportTable | null = $state(null)
 	mapping: ColumnTarget[] = $state([])
