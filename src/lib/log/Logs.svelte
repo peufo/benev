@@ -118,14 +118,19 @@
 	const intlDay = new Intl.DateTimeFormat('fr-CH', { dateStyle: 'full' })
 </script>
 
-<div class="flex flex-col grow min-h-0 border border-soft rounded-box {klass}">
-	<div bind:this={container} class="flex flex-col gap-2 grow min-h-0 overflow-y-auto p-2">
+<div class="flex flex-col grow min-h-0 bg-base-100 border border-soft rounded-box {klass}">
+	<!-- Pas de marge intérieure en haut: un élément collant s'arrête dessous, et les lignes
+	     défileraient à découvert au-dessus de la date. -->
+	<div
+		bind:this={container}
+		class="flex flex-col grow min-h-0 overflow-y-auto px-2 pb-2 scroll-pt-8"
+	>
 		{#if more}
 			<button
 				type="button"
 				onclick={loadMore}
 				disabled={loading}
-				class="btn btn-sm w-max mx-auto my-2"
+				class="btn btn-sm w-max mx-auto mt-4 mb-2"
 			>
 				{#if loading}
 					<span class="loading loading-spinner loading-xs"></span>
@@ -143,14 +148,17 @@
 		{/if}
 
 		{#each days as [day, dayLogs] (day)}
-			<div class="divider text-xs text-base-content/70 my-0">
-				{intlDay.format(new Date(day))}
+			<!-- Le conteneur borne la date à son jour: celle du suivant la pousse au lieu de s'empiler. -->
+			<div>
+				<div class="divider sticky top-0 z-10 my-0 h-8 bg-base-100 text-xs text-base-content/70">
+					{intlDay.format(new Date(day))}
+				</div>
+				<ul class="flex flex-col">
+					{#each dayLogs as log (log.id)}
+						<Log {log} {showEvent} {timezone} canDelete={canDeleteNote?.(log) ?? false} />
+					{/each}
+				</ul>
 			</div>
-			<ul class="flex flex-col">
-				{#each dayLogs as log (log.id)}
-					<Log {log} {showEvent} {timezone} canDelete={canDeleteNote?.(log) ?? false} />
-				{/each}
-			</ul>
 		{/each}
 	</div>
 
